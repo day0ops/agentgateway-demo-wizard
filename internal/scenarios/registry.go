@@ -133,10 +133,10 @@ func routingPillar() Pillar {
 					"  participant AGW as agentgateway\n" +
 					"  participant OAI as OpenAI (gpt-4o-mini)\n" +
 					"  participant ANT as Anthropic (Claude)\n" +
-					"  Client->>AGW: POST /chat/by-name (X-Demo-Model: gpt-4o-mini)\n" +
+					"  Client->>AGW: POST /chat/by-name (model: gpt-4o-mini)\n" +
 					"  AGW->>OAI: forward\n" +
 					"  OAI-->>Client: response\n" +
-					"  Client->>AGW: POST /chat/by-name (X-Demo-Model: claude-sonnet-5)\n" +
+					"  Client->>AGW: POST /chat/by-name (model: claude-sonnet-5)\n" +
 					"  AGW->>ANT: forward\n" +
 					"  ANT-->>Client: response",
 				Policies: []Policy{
@@ -156,7 +156,7 @@ func routingPillar() Pillar {
 						Identity: "anonymous",
 						Method:   "POST",
 						Path:     "/chat/by-name",
-						Headers:  map[string]string{"X-Demo-Model": "gpt-4o-mini"},
+						Headers:  map[string]string{},
 						Body:     `{"model":"gpt-4o-mini","messages":[{"role":"user","content":"What is agentgateway in one sentence?"}]}`,
 					},
 					{
@@ -165,7 +165,7 @@ func routingPillar() Pillar {
 						Identity: "anonymous",
 						Method:   "POST",
 						Path:     "/chat/by-name",
-						Headers:  map[string]string{"X-Demo-Model": "claude-sonnet-5"},
+						Headers:  map[string]string{},
 						Body:     `{"model":"claude-sonnet-5","messages":[{"role":"user","content":"What is agentgateway in one sentence?"}]}`,
 					},
 				},
@@ -348,7 +348,7 @@ func routingPillar() Pillar {
 						Identity: "anonymous",
 						Method:   "POST",
 						Path:     "/chat/by-name",
-						Headers:  map[string]string{"X-Demo-Model": "gpt-4o-mini"},
+						Headers:  map[string]string{},
 						Body:     `{"model":"gpt-4o-mini","stream":true,"messages":[{"role":"user","content":"Count from 1 to 5."}]}`,
 						Stream:   true,
 					},

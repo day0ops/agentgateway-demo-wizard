@@ -107,3 +107,37 @@ func TestVirtualModelPresetsAlwaysAskForAuto(t *testing.T) {
 	}
 	t.Fatal("routing-virtual step not found")
 }
+
+// The gateway routes /chat/by-name on the body's model field, so a header
+// naming the model would only mislead the presenter.
+func TestByNamePresetsSelectModelInBodyOnly(t *testing.T) {
+	want := map[string]string{
+		"ask-gpt-4o-mini": "gpt-4o-mini",
+		"ask-claude":      "claude-sonnet-5",
+		"ask-streaming":   "gpt-4o-mini",
+	}
+	seen := 0
+	for _, step := range Registry()[1].Steps {
+		for _, p := range step.Presets {
+			if p.Path != "/chat/by-name" {
+				continue
+			}
+			seen++
+			var body struct {
+				Model string `json:"model"`
+			}
+			if err := json.Unmarshal([]byte(p.Body), &body); err != nil {
+				t.Fatalf("preset %q: invalid body: %v", p.ID, err)
+			}
+			if body.Model != want[p.ID] {
+				t.Errorf("preset %q: model = %q, want %q", p.ID, body.Model, want[p.ID])
+			}
+			if len(p.Headers) != 0 {
+				t.Errorf("preset %q: unexpected headers %v", p.ID, p.Headers)
+			}
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("found %d by-name presets, want %d", seen, len(want))
+	}
+}

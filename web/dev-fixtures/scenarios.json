@@ -26,7 +26,7 @@
         "id": "routing-by-name",
         "title": "Model routing by name",
         "explanation": "Acme Corp's teams all call one agentgateway address, but each request can ask for a different AI model by name.\n\n- Here, that's OpenAI's gpt-4o-mini or Anthropic's Claude.\n- The gateway reads which model the request wants and forwards it to the right provider.\n- One address, many models, and no routing logic in the app itself.",
-        "diagram": "sequenceDiagram\n  participant Client\n  participant AGW as agentgateway\n  participant OAI as OpenAI (gpt-4o-mini)\n  participant ANT as Anthropic (Claude)\n  Client->>AGW: POST /chat/by-name (X-Demo-Model: gpt-4o-mini)\n  AGW->>OAI: forward\n  OAI-->>Client: response\n  Client->>AGW: POST /chat/by-name (X-Demo-Model: claude-sonnet-5)\n  AGW->>ANT: forward\n  ANT-->>Client: response",
+        "diagram": "sequenceDiagram\n  participant Client\n  participant AGW as agentgateway\n  participant OAI as OpenAI (gpt-4o-mini)\n  participant ANT as Anthropic (Claude)\n  Client->>AGW: POST /chat/by-name (model: gpt-4o-mini)\n  AGW->>OAI: forward\n  OAI-->>Client: response\n  Client->>AGW: POST /chat/by-name (model: claude-sonnet-5)\n  AGW->>ANT: forward\n  ANT-->>Client: response",
         "policies": [
           {
             "id": "routing-by-name",
@@ -41,9 +41,7 @@
             "identity": "anonymous",
             "method": "POST",
             "path": "/chat/by-name",
-            "headers": {
-              "X-Demo-Model": "gpt-4o-mini"
-            },
+            "headers": {},
             "body": "{\"model\":\"gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"What is agentgateway in one sentence?\"}]}",
             "stream": false,
             "gateway": ""
@@ -54,9 +52,7 @@
             "identity": "anonymous",
             "method": "POST",
             "path": "/chat/by-name",
-            "headers": {
-              "X-Demo-Model": "claude-sonnet-5"
-            },
+            "headers": {},
             "body": "{\"model\":\"claude-sonnet-5\",\"messages\":[{\"role\":\"user\",\"content\":\"What is agentgateway in one sentence?\"}]}",
             "stream": false,
             "gateway": ""
@@ -192,9 +188,7 @@
             "identity": "anonymous",
             "method": "POST",
             "path": "/chat/by-name",
-            "headers": {
-              "X-Demo-Model": "gpt-4o-mini"
-            },
+            "headers": {},
             "body": "{\"model\":\"gpt-4o-mini\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Count from 1 to 5.\"}]}",
             "stream": true,
             "gateway": ""
