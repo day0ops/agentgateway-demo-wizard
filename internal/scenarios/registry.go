@@ -3,7 +3,7 @@ package scenarios
 import "k8s.io/apimachinery/pkg/runtime/schema"
 
 // routingBackendGVR identifies the enterpriseagentgateway.solo.io Backend CRD
-// the 3 routing-pillar read-only policies display. These objects are
+// the routing pillar's by-name, dynamic and fallback policies display. These objects are
 // pre-provisioned by the agentgateway-field-kit usecase, not by this repo -
 // see docs/superpowers/specs/2026-10-08-demo-wizard-field-kit-integration-design.md
 // in that sibling repo for the full naming contract.
@@ -11,6 +11,15 @@ var routingBackendGVR = schema.GroupVersionResource{
 	Group:    "enterpriseagentgateway.solo.io",
 	Version:  "v1alpha1",
 	Resource: "enterpriseagentgatewaybackends",
+}
+
+// routingModelGVR identifies the AgentgatewayModel CRD behind the routing
+// pillar's virtual model step. Pre-provisioned by the agentgateway-field-kit
+// usecase, not by this repo.
+var routingModelGVR = schema.GroupVersionResource{
+	Group:    "agentgateway.dev",
+	Version:  "v1alpha1",
+	Resource: "agentgatewaymodels",
 }
 
 // opsAgentHTTPRouteGVR identifies the HTTPRoutes the banking usecase creates
@@ -245,6 +254,68 @@ func routingPillar() Pillar {
 						Path:     "/chat/fallback",
 						Headers:  map[string]string{},
 						Body:     `{"messages":[{"role":"user","content":"What is Kubernetes in one sentence?"}]}`,
+					},
+				},
+			},
+			{
+				ID:    "routing-virtual",
+				Title: "Virtual models",
+				Explanation: "So far the app has always had a say in which model it gets. A virtual " +
+					"model takes that decision away: every request here asks for a model called " +
+					"\"auto\", which doesn't exist at any provider.\n\n" +
+					"- For each request, agentgateway asks Jev, a fast decision model from TypeSafe, how " +
+					"hard the prompt is.\n" +
+					"- Easy prompts go to gpt-4o-mini, and hard ones go to gpt-4o. Look for the " +
+					"`model` field in the response to see which one answered.\n" +
+					"- If Jev is unavailable, the request still goes through on gpt-4o-mini.\n" +
+					"- The whole decision is gateway configuration, so there's no router service to run " +
+					"and nothing to change in the app.",
+				Diagram: "sequenceDiagram\n" +
+					"  participant Client\n" +
+					"  participant AGW as agentgateway\n" +
+					"  participant Jev as Jev (TypeSafe)\n" +
+					"  participant Fast as gpt-4o-mini\n" +
+					"  participant Premium as gpt-4o\n" +
+					"  Client->>AGW: model: auto\n" +
+					"  AGW->>Jev: how hard is this prompt?\n" +
+					"  Jev-->>AGW: complexity score (0 to 3)\n" +
+					"  alt score below 1.5, or Jev unavailable\n" +
+					"    AGW->>Fast: forward\n" +
+					"    Fast-->>Client: response\n" +
+					"  else score 1.5 or above\n" +
+					"    AGW->>Premium: forward\n" +
+					"    Premium-->>Client: response\n" +
+					"  end",
+				Policies: []Policy{
+					{
+						ID:       "routing-virtual",
+						Title:    "Virtual model with Jev routing",
+						ReadOnly: true,
+						ViewRefs: []ViewRef{
+							{GVR: routingModelGVR, Name: "routing-virtual-auto"},
+							{GVR: routingModelGVR, Name: "routing-virtual-fast"},
+							{GVR: routingModelGVR, Name: "routing-virtual-premium"},
+						},
+					},
+				},
+				Presets: []RequestPreset{
+					{
+						ID:       "ask-auto-easy",
+						Title:    "Ask something easy",
+						Identity: "anonymous",
+						Method:   "POST",
+						Path:     "/chat/auto/v1/chat/completions",
+						Headers:  map[string]string{},
+						Body:     `{"model":"auto","messages":[{"role":"user","content":"What is the capital of France?"}]}`,
+					},
+					{
+						ID:       "ask-auto-hard",
+						Title:    "Ask something hard",
+						Identity: "anonymous",
+						Method:   "POST",
+						Path:     "/chat/auto/v1/chat/completions",
+						Headers:  map[string]string{},
+						Body:     `{"model":"auto","max_tokens":300,"messages":[{"role":"user","content":"Design a payments ledger that stays consistent across two regions when the link between them fails, and explain why no transfer can be applied twice."}]}`,
 					},
 				},
 			},

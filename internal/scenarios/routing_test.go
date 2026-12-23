@@ -1,6 +1,9 @@
 package scenarios
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestRegistryIncludesPillar1Routing(t *testing.T) {
 	reg := Registry()
@@ -12,11 +15,11 @@ func TestRegistryIncludesPillar1Routing(t *testing.T) {
 	if routing.ID != "routing" {
 		t.Fatalf("expected pillar[1].ID 'routing', got %q", routing.ID)
 	}
-	if len(routing.Steps) != 4 {
-		t.Fatalf("expected 4 routing steps, got %d", len(routing.Steps))
+	if len(routing.Steps) != 5 {
+		t.Fatalf("expected 5 routing steps, got %d", len(routing.Steps))
 	}
 
-	wantStepIDs := []string{"routing-by-name", "routing-dynamic", "routing-fallback", "routing-streaming"}
+	wantStepIDs := []string{"routing-by-name", "routing-dynamic", "routing-fallback", "routing-virtual", "routing-streaming"}
 	for i, want := range wantStepIDs {
 		if routing.Steps[i].ID != want {
 			t.Fatalf("expected step[%d].ID %q, got %q", i, want, routing.Steps[i].ID)
@@ -31,7 +34,9 @@ func TestRoutingPoliciesAreReadOnlyAndNeverApply(t *testing.T) {
 		"routing-by-name":  {"routing-by-name-openai", "routing-by-name-anthropic"},
 		"routing-dynamic":  {"routing-dynamic-fast", "routing-dynamic-premium"},
 		"routing-fallback": {"routing-fallback"},
+		"routing-virtual":  {"routing-virtual-auto", "routing-virtual-fast", "routing-virtual-premium"},
 	}
+	wantResources := map[string]string{"routing-virtual": "agentgatewaymodels"}
 
 	for _, step := range routing.Steps {
 		want, hasPolicy := wantViewRefNames[step.ID]
@@ -53,12 +58,16 @@ func TestRoutingPoliciesAreReadOnlyAndNeverApply(t *testing.T) {
 		if len(p.ViewRefs) != len(want) {
 			t.Fatalf("step %q: expected %d ViewRefs, got %d", step.ID, len(want), len(p.ViewRefs))
 		}
+		wantResource, ok := wantResources[step.ID]
+		if !ok {
+			wantResource = "enterpriseagentgatewaybackends"
+		}
 		for i, name := range want {
 			if p.ViewRefs[i].Name != name {
 				t.Fatalf("step %q: ViewRefs[%d].Name = %q, want %q", step.ID, i, p.ViewRefs[i].Name, name)
 			}
-			if p.ViewRefs[i].GVR.Resource != "enterpriseagentgatewaybackends" {
-				t.Fatalf("step %q: ViewRefs[%d].GVR.Resource = %q, want enterpriseagentgatewaybackends", step.ID, i, p.ViewRefs[i].GVR.Resource)
+			if p.ViewRefs[i].GVR.Resource != wantResource {
+				t.Fatalf("step %q: ViewRefs[%d].GVR.Resource = %q, want %q", step.ID, i, p.ViewRefs[i].GVR.Resource, wantResource)
 			}
 		}
 
@@ -70,4 +79,31 @@ func TestRoutingPoliciesAreReadOnlyAndNeverApply(t *testing.T) {
 			t.Fatalf("step %q: expected a read-only policy to render nothing, got %v", step.ID, docs)
 		}
 	}
+}
+
+func TestVirtualModelPresetsAlwaysAskForAuto(t *testing.T) {
+	for _, step := range Registry()[1].Steps {
+		if step.ID != "routing-virtual" {
+			continue
+		}
+		if len(step.Presets) != 2 {
+			t.Fatalf("expected an easy and a hard preset, got %d", len(step.Presets))
+		}
+		for _, p := range step.Presets {
+			var body struct {
+				Model string `json:"model"`
+			}
+			if err := json.Unmarshal([]byte(p.Body), &body); err != nil {
+				t.Fatalf("preset %q: invalid body: %v", p.ID, err)
+			}
+			if body.Model != "auto" {
+				t.Errorf("preset %q: model = %q, want auto", p.ID, body.Model)
+			}
+			if p.Path != "/chat/auto/v1/chat/completions" {
+				t.Errorf("preset %q: path = %q", p.ID, p.Path)
+			}
+		}
+		return
+	}
+	t.Fatal("routing-virtual step not found")
 }

@@ -53,11 +53,11 @@ Provisioned ahead of the call, by `agentgateway-field-kit` - this repo provision
 
 The three tenant client secrets default to agentgateway-field-kit's seeded demo values for the multi-tenant isolation pillar - fixed, already-public-in-this-repo demo credentials, not real secrets requiring setup. Override them only if a profile ever points this usecase at different tenant realm credentials.
 
-The routing pillar's 3 "provider" policies (model-by-name, dynamic-tier, fallback) are pre-provisioned by the agentgateway-field-kit usecase that deploys this wizard, not applied by the wizard itself - the Configure pane shows their live config read-only. See agentgateway-field-kit's docs/superpowers/specs/2026-10-08-demo-wizard-field-kit-integration-design.md for the resource-naming contract.
+The routing pillar's 4 policies (model-by-name, dynamic-tier, fallback, virtual model) are pre-provisioned by the agentgateway-field-kit usecase that deploys this wizard, not applied by the wizard itself - the Configure pane shows their live config read-only. See agentgateway-field-kit's docs/superpowers/specs/2026-10-08-demo-wizard-field-kit-integration-design.md for the resource-naming contract.
 
 ## Kubernetes access
 
-The wizard needs a `ServiceAccount` (in-cluster) or `KUBECONFIG` (out-of-cluster) with `get`/`list`/`watch`/`create`/`patch`/`delete` on, in the `agentgateway-system` namespace: `gateways`, `httproutes`, `enterpriseagentgatewaybackends`, `enterpriseagentgatewaypolicies`, `enterpriseagentgatewayparameters`, `enterpriseagentgatewaybudgets`, `ratelimitconfigs`, `configmaps`, `secrets`, `deployments`, `services`, `serviceaccounts`.
+The wizard needs a `ServiceAccount` (in-cluster) or `KUBECONFIG` (out-of-cluster) with `get`/`list`/`watch`/`create`/`patch`/`delete` on, in the `agentgateway-system` namespace: `gateways`, `httproutes`, `enterpriseagentgatewaybackends`, `enterpriseagentgatewaypolicies`, `enterpriseagentgatewayparameters`, `enterpriseagentgatewaybudgets`, `ratelimitconfigs`, `configmaps`, `secrets`, `deployments`, `services`, `serviceaccounts`. It also needs `get`/`list`/`watch` on `agentgatewaymodels` to display the virtual model step.
 
 ## Running it
 
